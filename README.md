@@ -1,83 +1,69 @@
-<p align="center">
-  <img align="center" alt="logo" src="docs/static/img/branding/frigate.png">
-</p>
+# SCube Security
 
-# Frigate NVR™ - Realtime Object Detection for IP Cameras
+SCube Security's edge video platform, based on [Frigate](https://github.com/blakeblackshear/frigate) v0.18.4.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+This project is not affiliated with or endorsed by Frigate, Inc. Frigate is a trademark of Frigate, Inc. See [TRADEMARK.md](TRADEMARK.md).
 
-<a href="https://hosted.weblate.org/engage/frigate-nvr/">
-<img src="https://hosted.weblate.org/widget/frigate-nvr/language-badge.svg" alt="Translation status" />
-</a>
+The code is available under the MIT License. See [LICENSE](LICENSE).
 
-\[English\] | [简体中文](https://github.com/blakeblackshear/frigate/blob/dev/README_CN.md)
+## Branches
 
-A complete and local NVR designed for [Home Assistant](https://www.home-assistant.io) with AI object detection. Uses OpenCV and Tensorflow to perform realtime object detection locally for IP cameras.
+| Branch | Purpose |
+|---|---|
+| `main` | Our product. Changes come in through pull requests only. |
+| `upstream-stable` | Exact copy of a stable Frigate tag. Never edit it. |
+| `feature/<JIRA-KEY>-<name>` | Our work. Open a pull request into `main`. |
 
-Use of a GPU or AI accelerator is highly recommended. AI accelerators will outperform even the best CPUs with very little overhead. See Frigate's supported [object detectors](https://docs.frigate.video/configuration/object_detectors/).
+Don't name a branch `dev` or `master`. Pushing to those names triggers `ci.yml`, which builds and publishes images.
 
-- Tight integration with Home Assistant via a [custom component](https://github.com/blakeblackshear/frigate-hass-integration)
-- Designed to minimize resource use and maximize performance by only looking for objects when and where it is necessary
-- Leverages multiprocessing heavily with an emphasis on realtime over processing every frame
-- Uses a very low overhead motion detection to determine where to run object detection
-- Object detection with TensorFlow runs in separate processes for maximum FPS
-- Communicates over MQTT for easy integration into other systems
-- Records video with retention settings based on detected objects
-- 24/7 recording
-- Re-streaming via RTSP to reduce the number of connections to your camera
-- WebRTC & MSE support for low-latency live view
+## Pull requests
 
-## Documentation
+**Always target `scube-platforms/scube-security`.** This repo is a fork, so GitHub suggests Frigate's repo as the target by default. Check the base repository before you create a pull request.
 
-View the documentation at https://docs.frigate.video
+If you use the GitHub CLI, run this once per clone:
 
-## Donations
+```bash
+gh repo set-default scube-platforms/scube-security
+```
 
-If you would like to make a donation to support development, please use [Github Sponsors](https://github.com/sponsors/blakeblackshear).
+## Changes to Frigate code
 
-## License
+We keep Frigate as close to the original as possible so that upgrades stay simple. Every change to Frigate's own code must be listed in [PATCHES.md](PATCHES.md).
 
-This project is licensed under the **MIT License**.
+## Upgrading Frigate
 
-- **Code:** The source code, configuration files, and documentation in this repository are available under the [MIT License](LICENSE). You are free to use, modify, and distribute the code as long as you include the original copyright notice.
-- **Trademarks:** The "Frigate" name, the "Frigate NVR" brand, and the Frigate logo are **trademarks of Frigate, Inc.** and are **not** covered by the MIT License.
+1. Move `upstream-stable` to the new stable Frigate tag.
+2. Create a branch from `main` and merge `upstream-stable` into it.
+3. Resolve conflicts, and check that every entry in `PATCHES.md` still applies.
+4. Build and test.
+5. Open a pull request into `main`.
 
-Please see our [Trademark Policy](TRADEMARK.md) for details on acceptable use of our brand assets.
+Example for steps 1 and 2, assuming Frigate's repo is set up as the `upstream` remote:
 
-## Screenshots
+```bash
+git fetch upstream --tags
+git switch upstream-stable
+git merge --ff-only <new-tag>
+git switch -c feature/<JIRA-KEY>-upgrade-frigate main
+git merge upstream-stable
+```
 
-### Live dashboard
+## Edge configuration
 
-<div>
-<img width="800" alt="Live dashboard" src="https://github.com/blakeblackshear/frigate/assets/569905/5e713cb9-9db5-41dc-947a-6937c3bc376e">
-</div>
+Turn off the version check so that sites don't contact GitHub:
 
-### Streamlined review workflow
+```yaml
+telemetry:
+  version_check: false
+```
 
-<div>
-<img width="800" alt="Streamlined review workflow" src="https://github.com/blakeblackshear/frigate/assets/569905/6fed96e8-3b18-40e5-9ddc-31e6f3c9f2ff">
-</div>
+## Coding conventions (from upstream)
 
-### Multi-camera scrubbing
-
-<div>
-<img width="800" alt="Multi-camera scrubbing" src="https://github.com/blakeblackshear/frigate/assets/569905/d6788a15-0eeb-4427-a8d4-80b93cae3d74">
-</div>
-
-### Built-in mask and zone editor
-
-<div>
-<img width="800" alt="Built-in mask and zone editor" src="https://github.com/blakeblackshear/frigate/assets/569905/d7885fc3-bfe6-452f-b7d0-d957cb3e31f5">
-</div>
-
-## Translations
-
-We use [Weblate](https://hosted.weblate.org/projects/frigate-nvr/) to support language translations. Contributions are always welcome.
-
-<a href="https://hosted.weblate.org/engage/frigate-nvr/">
-<img src="https://hosted.weblate.org/widget/frigate-nvr/multi-auto.svg" alt="Translation status" />
-</a>
-
----
-
-**Copyright © 2026 Frigate, Inc.**
+- **Python:** target Python 3.11, use type hints, and format and lint with Ruff.
+- **Logging:** use a module-level logger with lazy formatting, such as `logger.debug("Value %s", value)`. Never log passwords, keys or tokens.
+- **Errors:** catch specific exceptions, keep `try` blocks small, and don't return exception text in API responses.
+- **Async code:** don't make blocking calls. Use `asyncio.sleep()` instead of `time.sleep()`.
+- **UI text:** never hardcode it in components. Use `t()` and add the English text under `web/public/locales/en`.
+- **Generated files:** don't edit `docs/static/frigate-api.yaml` or `web/public/locales/en/config/*.json` by hand. Run `generate_api_auth_spec.py` or `generate_config_translations.py` instead.
+- **WebSocket messages:** classify new outbound topics in `frigate/comms/ws.py`, or they are dropped for every client.
+- **Tests:** add a test for each bug fix. Backend tests are in `frigate/test/` and run with `python3 -u -m unittest`.
